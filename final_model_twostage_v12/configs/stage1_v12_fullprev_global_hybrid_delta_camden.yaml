@@ -1,0 +1,128 @@
+project: final_model_twostage_v12
+stage: stage1_hybrid_with_previous_full_domain_met_context_delta
+
+data:
+  manifest: generated/stage1_manifest/stage1_manifest.json
+  jobs_root: external_data/camden/JOBS
+  global_context_size: 80
+  target_mode: delta
+  use_previous_fields: true
+  previous_global_met_context: true
+  supervised_outputs:
+    - delta_u
+    - delta_v
+    - delta_w
+    - delta_theta_prime
+  pressure_output: false
+  target_grid:
+    z: 16
+    y: 256
+    x: 256
+  notes:
+    - V12 regenerates the cache because the global branch now receives previous-timestep full-domain met context.
+    - The local input still contains previous local u, v, w and theta_prime.
+    - The global input contains static full-domain geometry plus low-resolution previous u, v, w and theta_prime.
+    - This tests whether upstream/full-domain dynamic context helps the Stage 1 surrogate recover texture and flow direction.
+
+channels:
+  geometry_3d:
+    - fluid_mask
+    - x_norm
+    - y_norm
+    - z_norm
+    - building_voxel_mask
+    - distance_to_solid_norm
+    - near_solid_exp
+    - height_clearance_norm
+    - prev_u
+    - prev_v
+    - prev_w
+    - prev_theta_prime
+  surface_2d:
+    - topo_all
+    - building_height
+    - vegetation_type
+    - pavement_type
+    - water_type
+    - albedo_type
+    - evi_pft
+    - lswi_pft
+  global_context:
+    - fluid_mask_global
+    - x_norm_global
+    - y_norm_global
+    - z_norm_global
+    - building_voxel_mask_global
+    - topo_all_global_norm
+    - building_height_global_norm
+    - distance_to_solid_global_norm
+    - near_solid_global_exp
+    - height_clearance_global_norm
+    - prev_u_global_lowres
+    - prev_v_global_lowres
+    - prev_w_global_lowres
+    - prev_theta_prime_global_lowres
+  profile:
+    - ls_forcing_u_profile
+    - ls_forcing_v_profile
+    - ls_forcing_w_profile
+    - ls_forcing_pt_profile
+    - ls_forcing_qv_profile
+    - ls_forcing_right_CO2_profile
+  scalar:
+    - month_sin
+    - month_cos
+    - tod_sin
+    - tod_cos
+
+model:
+  variant: hybrid_global_local_unet_fno
+  geometry_channels: 12
+  surface_channels: 8
+  global_context_channels: 14
+  global_feature_channels: 8
+  profile_channels: 6
+  scalar_channels: 4
+  width: 24
+  depth: 4
+  global_fno_depth: 3
+  local_base_channels: 12
+  fusion_hidden_channels: 24
+  modes_z: 6
+  modes_y: 12
+  modes_x: 12
+  predict_w: true
+  output_pressure: false
+  detail_min_gate: 0.10
+  detail_hidden_channels: 24
+
+loss:
+  uv_weight: 1.0
+  w_weight: 0.9
+  theta_prime_weight: 0.2
+  gradient_weight: 0.08
+  predict_w: true
+  active_w_weight: 0.0
+  active_w_threshold: 0.05
+  active_w_boost: 4.0
+  lowpass_kernel: 9
+  low_weight: 0.12
+  detail_weight: 0.12
+  detail_w_weight: 0.05
+  detail_gradient_weight: 0.08
+  detail_correlation_weight: 0.03
+
+training:
+  seed: 42
+  batch_size: 1
+  epochs: 120
+  lr: 0.0001
+  weight_decay: 0.0001
+  scheduler:
+    type: plateau
+    factor: 0.5
+    patience: 8
+    min_lr: 0.000001
+  early_stopping:
+    patience: 20
+    monitor: val_loss

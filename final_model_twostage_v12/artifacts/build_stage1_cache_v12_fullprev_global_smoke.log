@@ -1,0 +1,11 @@
+Skipping 160 train records without previous timestep
+Building train cache: selected=8 from records=5120 target_mode=delta previous_fields=1 previous_global_met_context=1
+cache train: 1/8 samples
+cache train: 8/8 samples
+Building val cache: selected=4 from records=1120 target_mode=delta previous_fields=1 previous_global_met_context=1
+cache val: 1/4 samples
+cache val: 4/4 samples
+Building dev cache: selected=4 from records=1120 target_mode=delta previous_fields=1 previous_global_met_context=1
+cache dev: 1/4 samples
+cache dev: 4/4 samples
+Saved Stage 1 cache manifest: /data/cd25/two_stage_surrogate_v12_fullprev_global_stage1/processed/stage1_cache_v12_fullprev_global_smoke/cache_manifest.json

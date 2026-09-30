@@ -1,0 +1,11 @@
+{
+  "prediction_configuration": "Two-stage-resolved CO2",
+  "direct": {
+    "R": 0.964,
+    "R2": 0.9291,
+    "MAE": 1.7516,
+    "RMSE": 3.1315
+  },
+  "error_units": "ppm",
+  "source": "Author-provided CO2 results table from training and evaluation completed on another machine."
+}

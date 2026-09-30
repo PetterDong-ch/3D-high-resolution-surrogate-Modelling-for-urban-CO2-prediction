@@ -1,0 +1,16 @@
+{
+  "source": "train_stage1_v12_fullprev_global.log",
+  "values": "Rounded values transcribed from the supplied log.",
+  "epochs_completed": 35,
+  "best_epoch": 15,
+  "best_val_loss": 1.751752,
+  "cache_samples": {
+    "train": 5120,
+    "val": 1120,
+    "dev": 1120
+  },
+  "training_samples_per_epoch": 512,
+  "validation_samples_used": 256,
+  "stopped_early": true,
+  "checkpoint_supplied": false
+}

@@ -5,20 +5,22 @@ The main scientific artefacts are three reproducibility packages:
 | Package | Purpose | Main result |
 |---|---|---|
 | `final_model_v40/` | Final Camden spatial CO2 surrogate. Predicts one-step 3-D CO2 increments on 16 x 256 x 256 tiles with full-domain context. | 40-sample report evaluation: R = 0.9711, R2 = 0.9405, MAE = 2.4651 ppm, RMSE = 4.2943 ppm. |
-| `final_model_twostage_v6/` | Final two-stage Camden surrogate. Stage 1 predicts meteorological fields, then Stage 2 feeds those predictions into the CO2 surrogate. | Stage-2 validation evaluation: reconstructed CO2 R = 0.9590, R2 = 0.9197, MAE = 1.8310 ppm, RMSE = 3.3335 ppm. |
+| `final_model_twostage_v12/` | Final two-stage Camden surrogate: V12 predicts meteorological fields for the CO2 model. | Two-stage-resolved CO2: R = 0.9640, R2 = 0.9291, MAE = 1.7516 ppm, RMSE = 3.1315 ppm. |
 | `final_model_task2_v3/` | Height-resolved horizontal-mean CO2 profile surrogate for Camden and Richmond. | Camden: R = 0.9931, R2 = 0.9862. Richmond fine-tuned: R = 0.9832, R2 = 0.9668. |
 
 Each package has its own `README.md`, locked dependencies, environment file,
-configuration files, released checkpoints, verification script and ordered
+configuration files, a verification script and ordered
 preprocessing/training/evaluation commands. The package README files are the
-authoritative instructions for reproducing each result.
+authoritative descriptions of the models and reproduction workflows. V12
+training and evaluation were completed on the author's external machine; this
+repository presents the source code and reported results accompanying the thesis.
 
 ## Repository Layout
 
 ```text
 README.md                         top-level reproducibility entry point
 final_model_v40/                  final V40 Camden spatial CO2 package
-final_model_twostage_v6/          final two-stage Camden package
+final_model_twostage_v12/          final V12 two-stage Camden package
 final_model_task2_v3/             final Task2 profile package
 ```
 
@@ -34,13 +36,13 @@ cd 3D-high-resolution-surrogate-Modelling-for-urban-CO2-prediction
 git lfs pull
 ```
 
-The checkpoint manifests can be checked without the external PALM data:
+The package manifests can be checked without the external PALM data:
 
 ```bash
 cd final_model_v40
 python3 scripts/verify_package.py
 
-cd ../final_model_twostage_v6
+cd ../final_model_twostage_v12
 python3 scripts/verify_package.py
 
 cd ../final_model_task2_v3
@@ -68,7 +70,7 @@ place or link the data using the contracts below:
 | Package | Data contract |
 |---|---|
 | `final_model_v40/` | `final_model_v40/docs/data_paths.md` |
-| `final_model_twostage_v6/` | `final_model_twostage_v6/docs/data_paths.md` |
+| `final_model_twostage_v12/` | `final_model_twostage_v12/docs/data_paths.md` |
 | `final_model_task2_v3/` | `final_model_task2_v3/docs/data_paths.md` |
 
 Generated caches, sidecars, runs and evaluation outputs should not be treated
@@ -92,7 +94,7 @@ python scripts/verify_package.py
 Repeat with the package-specific environment files for:
 
 ```text
-final_model_twostage_v6/environment.yml
+final_model_twostage_v12/environment.yml
 final_model_task2_v3/environment.yml
 ```
 
@@ -115,13 +117,17 @@ bash scripts/reproduce_camden_training.sh
 bash scripts/reproduce_camden_report_evaluation.sh
 ```
 
-For the final two-stage Camden surrogate:
+Reference commands for readers reproducing the completed V12 two-stage experiment:
 
 ```bash
-cd final_model_twostage_v6
+cd final_model_twostage_v12
 python scripts/verify_package.py --data-root external_data
 bash scripts/prepare_stage1_data.sh
 bash scripts/reproduce_stage1_training.sh
+bash scripts/reproduce_stage1_evaluation.sh
+
+# Stage 2 CO2 workflow
+python scripts/verify_package.py --data-root external_data --stage2 --check-initialization
 bash scripts/prepare_stage2_data.sh
 bash scripts/reproduce_stage2_training.sh
 bash scripts/reproduce_report_evaluation.sh
@@ -146,12 +152,13 @@ for the exact cache contract.
 ## Reproducibility Manifests
 
 Each final package includes a `reproducibility_manifest.json` recording
-checkpoint SHA-256 hashes, reference Python version, fixed seeds, expected
-external-data entries and expected metrics:
+available checkpoint/reference SHA-256 hashes, reference Python version,
+fixed seeds, expected external-data entries and reference metrics. V12 includes
+the author-reported two-stage CO2 results:
 
 ```text
 final_model_v40/reproducibility_manifest.json
-final_model_twostage_v6/reproducibility_manifest.json
+final_model_twostage_v12/reproducibility_manifest.json
 final_model_task2_v3/reproducibility_manifest.json
 ```
 
@@ -167,7 +174,7 @@ where supported:
 | Package | Seed |
 |---|---:|
 | `final_model_v40/` | 42, with cache generation seed 3300 |
-| `final_model_twostage_v6/` | 42 |
+| `final_model_twostage_v12/` | 42 |
 | `final_model_task2_v3/` | 123 |
 
 Training uses stochastic optimisation and GPU kernels, so bit-for-bit identical
