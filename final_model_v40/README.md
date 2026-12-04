@@ -20,7 +20,7 @@ With the PALM jobs, topography and the normalisation files for the released chec
 bash scripts/reproduce_camden_report_evaluation.sh
 ```
 
-The evaluator reads the recorded Camden test locations and target times from [the reference run](artifacts/metrics.json). In the separate 15 m comparison (Table S1), only footprints containing valid atmospheric cells at that height contribute.
+The evaluator uses the Camden test locations and target times listed in [the reference run](artifacts/metrics.json).
 
 ## Training on the chronological Camden split
 
@@ -31,4 +31,4 @@ python scripts/verify_package.py --data-root "$CAMDEN_DATA_ROOT"
 bash scripts/train_camden.sh
 ```
 
-This trains Surrogate II from a fresh initialisation. The original training configuration and run log are retained in [configs](configs/v40_final_config_hpc_provenance.json) and [artifacts](artifacts/train_v40_keep_prev_monitor.log).
+The launcher trains Surrogate II from a fresh initialisation. [Training configuration](configs/v40_final_config_hpc_provenance.json) · [Run log](artifacts/train_v40_keep_prev_monitor.log)

@@ -19,4 +19,4 @@ cd 3D-high-resolution-surrogate-Modelling-for-urban-CO2-prediction
 git lfs pull
 ```
 
-The model pages list the checkpoints and inputs needed for each workflow. The local-only ablation (Table 4) and the single-stage ERA5 baseline (Table S1) are reported in the results tables. Their trained weights are external. The PALM fields used in the study are available on request from Linfeng Li (l.li20@imperial.ac.uk).
+For the PALM fields used in the study, contact Linfeng Li (l.li20@imperial.ac.uk). The local-only and single-stage ERA5 baselines require external checkpoints.
