@@ -18,11 +18,6 @@ data:
     z: 16
     y: 256
     x: 256
-  notes:
-    - V12 regenerates the cache because the global branch now receives previous-timestep full-domain met context.
-    - The local input still contains previous local u, v, w and theta_prime.
-    - The global input contains static full-domain geometry plus low-resolution previous u, v, w and theta_prime.
-    - This tests whether upstream/full-domain dynamic context helps the Stage 1 surrogate recover texture and flow direction.
 
 channels:
   geometry_3d:

@@ -36,9 +36,10 @@ def parse_job(job: str) -> tuple[int, int, int]:
 
 # Entry point for the command-line workflow.
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Convert V33/V40 coordinate metadata into a Stage 1-style manifest for Stage 2.")
+    parser = argparse.ArgumentParser(description="Build the coupled transport manifest from the Camden patch coordinates.")
     data_root = Path(os.environ.get("TWOSTAGE_V12_DATA_ROOT", PROJECT_ROOT / "external_data"))
-    parser.add_argument("--metadata-root", type=Path, default=data_root / "v40_coordinate_sidecar")
+    camden = Path(os.getenv("CAMDEN_DATA_ROOT", data_root / "camden"))
+    parser.add_argument("--metadata-root", type=Path, default=camden / "v40" / "metadata")
     parser.add_argument("--jobs-root", type=Path, default=Path(os.environ.get("CAMDEN_JOBS_ROOT", data_root / "camden" / "JOBS")))
     parser.add_argument("--out-dir", type=Path, default=PROJECT_ROOT / "generated" / "stage2_manifest")
     parser.add_argument("--patch-d", type=int, default=16)
@@ -56,7 +57,11 @@ def main() -> None:
     for split_info in meta_manifest["splits"]:
         split = split_info["split"]
         split_jobs = list(split_info["jobs"])
-        data = np.load(split_info["metadata"], allow_pickle=False)
+        recorded = Path(split_info["metadata"])
+        local_file = args.metadata_root / recorded.name
+        metadata_file = local_file if local_file.is_file() else args.metadata_root / recorded
+        with np.load(metadata_file, allow_pickle=False) as arrays:
+            data = {name: arrays[name] for name in ("job_idx", "time_index", "z0", "y0", "x0")}
         count = int(split_info["total_patches"])
         for i in range(count):
             job_name = split_jobs[int(data["job_idx"][i])]
@@ -115,10 +120,6 @@ def main() -> None:
         "patch_stride": None,
         "record_count": len(records),
         "records": records,
-        "notes": [
-            "Records are converted from the V33/V40 time-balanced, residual-amplitude-stratified coordinate sidecar.",
-            "This keeps Stage 2 sampling close to the final V40 Camden dataset configuration.",
-        ],
     }
     (out / "stage1_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     if preview_rows:

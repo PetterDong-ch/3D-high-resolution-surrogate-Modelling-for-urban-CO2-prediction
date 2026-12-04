@@ -505,7 +505,7 @@ def main() -> None:
     parser.add_argument("--cache-root", required=True)
     parser.add_argument("--metadata-root", required=True)
     parser.add_argument("--out-dir", required=True)
-    parser.add_argument("--topography-path", default="/data/linfeng/palm/london_camden_2019_new/JOBS/cam07_175vm_topo_surf_N02.000.nc")
+    parser.add_argument("--topography-path", help="Camden PALM topography (default: the topography file in --jobs-root).")
     parser.add_argument("--splits", default="train,val")
     parser.add_argument("--global-size", type=int, default=80)
     parser.add_argument("--no-global-context", action="store_true", help="Do not build full-domain low-resolution global context")
@@ -517,7 +517,8 @@ def main() -> None:
     parser.add_argument("--max-samples-per-split", type=int, default=0, help="Debug only: limit samples per split")
     args = parser.parse_args()
 
-    with safe_open_dataset(args.topography_path) as dstopo:
+    topo_path = args.topography_path or os.path.join(args.jobs_root, "cam07_175vm_topo_surf_N02.000.nc")
+    with safe_open_dataset(topo_path) as dstopo:
         topo_values = to_numpy(dstopo["topo_all"]) if "topo_all" in dstopo else None
 
     out_dir = Path(args.out_dir)

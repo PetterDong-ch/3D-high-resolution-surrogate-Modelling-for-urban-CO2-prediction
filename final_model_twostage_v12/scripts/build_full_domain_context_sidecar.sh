@@ -6,7 +6,7 @@ PYTHON_BIN="${PYTHON_BIN:-python3}"
 PYLIBS_ROOT="${PYLIBS_ROOT:-}"
 
 CACHE_ROOT="${CACHE_ROOT:-${ROOT}/generated/stage2_cache}"
-STAGE1_MANIFEST="${STAGE1_MANIFEST:-${ROOT}/generated/stage1_manifest/stage1_manifest.json}"
+STAGE1_MANIFEST="${STAGE1_MANIFEST:-${ROOT}/generated/stage2_manifest/stage1_manifest.json}"
 STAGE1_CHECKPOINT="${STAGE1_CHECKPOINT:-${ROOT}/generated/stage1_run/best_model.pt}"
 JOBS_ROOT="${CAMDEN_JOBS_ROOT:-${TWOSTAGE_V12_DATA_ROOT:-${ROOT}/external_data}/camden/JOBS}"
 OUT_ROOT="${OUT_ROOT:-${ROOT}/generated/full_domain_context_sidecar}"

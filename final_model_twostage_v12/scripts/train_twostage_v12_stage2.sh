@@ -5,7 +5,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 PYLIBS_ROOT="${PYLIBS_ROOT:-}"
 
-DATA_ROOT="${CAMDEN_DATA_ROOT:-${ROOT}/external_data/camden}/v17"
+EXTERNAL_ROOT="${TWOSTAGE_V12_DATA_ROOT:-${ROOT}/external_data}"
+DATA_ROOT="${CAMDEN_DATA_ROOT:-${EXTERNAL_ROOT}/camden}/v17"
 CACHE_ROOT="${CACHE_ROOT:-${DATA_ROOT}/stage2_cache}"
 PREV_SIDECAR_ROOT="${PREV_SIDECAR_ROOT:-${DATA_ROOT}/prev_co2_sidecar}"
 GLOBAL_SIDECAR_ROOT="${GLOBAL_SIDECAR_ROOT:-${DATA_ROOT}/context_sidecar}"
@@ -24,7 +25,7 @@ PYTHONPATH="${ROOT}/src:${ROOT}/runtime${PYLIBS_ROOT:+:${PYLIBS_ROOT}}" "${PYTHO
   --global-sidecar-root "${GLOBAL_SIDECAR_ROOT}" \
   --out-dir "${OUT_DIR}" \
   ${init_args[@]+"${init_args[@]}"} \
-  --epochs "${EPOCHS:-110}" \
+  --epochs "${EPOCHS:-70}" \
   --batch-size "${BATCH_SIZE:-1}" \
   --num-workers "${NUM_WORKERS:-2}" \
   --train-samples-per-epoch "${TRAIN_SAMPLES_PER_EPOCH:-512}" \

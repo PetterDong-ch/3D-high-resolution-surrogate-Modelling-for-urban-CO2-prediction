@@ -485,6 +485,7 @@ def read_stage1_sample(
         "month": int(record["month"]),
         "time_index": t_idx,
         "output_seconds": out_sec,
+        "heights_m": target_zu.tolist(),
         "z0": z0,
         "y0": y0,
         "x0": x0,

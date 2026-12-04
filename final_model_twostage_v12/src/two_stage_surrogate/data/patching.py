@@ -25,6 +25,14 @@ class PatchSlice:
         )
 
 
+def camden_cell_height(metadata: dict, local_z: int) -> float:
+    heights = metadata.get("heights_m")
+    if heights is not None:
+        return float(heights[local_z])
+    # Archived Camden patches use a 10 m grid with the first atmospheric centre at index 1.
+    return 10.0 * (metadata["z0"] + local_z) - 5.0
+
+
 # Compute starts for the workflow.
 def compute_starts(length: int, patch: int, stride: int) -> list[int]:
     """Compute patch starts and include the final edge-aligned patch."""

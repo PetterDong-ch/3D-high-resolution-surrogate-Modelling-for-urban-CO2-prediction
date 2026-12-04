@@ -3,7 +3,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
-DATA_ROOT="${CAMDEN_DATA_ROOT:-${ROOT}/external_data/camden}/v40"
+EXTERNAL_ROOT="${V40_DATA_ROOT:-${ROOT}/external_data}"
+DATA_ROOT="${CAMDEN_DATA_ROOT:-${EXTERNAL_ROOT}/camden}/v40"
 OUT_DIR="${OUT_DIR:-${ROOT}/reproduced/v40_training}"
 RUNTIME="${ROOT}/reproduction"
 

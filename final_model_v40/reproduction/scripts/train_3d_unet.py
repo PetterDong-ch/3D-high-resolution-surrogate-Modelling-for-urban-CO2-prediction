@@ -16,10 +16,10 @@ import time
 from dataclasses import dataclass
 from typing import Iterable
 
-# Hide optional acceleration packages that are ABI-incompatible with the
-# NumPy version in /data/cd25/.pylibs. Xarray will safely fall back to NumPy.
-for _optional_module in ("bottleneck", "dask", "dask.array"):
-    sys.modules.setdefault(_optional_module, None)
+# Use NumPy for xarray operations with the external cluster libraries.
+if os.environ.get("PYLIBS_ROOT"):
+    for _optional_module in ("bottleneck", "dask", "dask.array"):
+        sys.modules.setdefault(_optional_module, None)
 
 import numpy as np
 import torch
@@ -43,9 +43,6 @@ from models.unet3d import (
     V38EventTextureContextV7UNet3D,
 )
 
-
-# cd /data/cd25
-# PYTHONPATH=/data/cd25/.pylibs /usr/bin/python3 scripts/train_3d_unet.py --jobs-root /data/linfeng/palm/london_camden_2019_new/JOBS --epochs 20 --batch-size 1 --patch-d 16 --patch-h 64 --patch-w 64 --samples-per-job 64 --out-dir /data/cd25/processed/unet3d_runs
 
 STATIC_VARS = [
     "albedo_type",
@@ -3068,7 +3065,7 @@ def load_texture_sampler_weights(
 
 # Entry point for the command-line workflow.
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Train V22 autoregressive previous-CO2 residual model with global context")
+    parser = argparse.ArgumentParser(description="Train a 3D CO2 transport surrogate on Camden patches.")
     parser.add_argument("--jobs-root", default=None)
     parser.add_argument("--cache-root", default=None, help="Read preprocessed patch cache instead of raw PALM files")
     parser.add_argument("--metadata-root", default=None, help="Directory containing train_metadata.npz and val_metadata.npz")
@@ -3119,7 +3116,7 @@ def main() -> None:
     parser.add_argument("--height-gate-surface", action="store_true", help="Multiply surface/static channels by the height gate")
     parser.add_argument("--height-gate-decay-levels", type=float, default=40.0)
     parser.add_argument("--surface-channel-indices", default="0,7,8,9,10,11,12,13")
-    parser.add_argument("--topography-path", default="/data/linfeng/palm/london_camden_2019_new/JOBS/cam07_175vm_topo_surf_N02.000.nc")
+    parser.add_argument("--topography-path", help="Camden PALM topography (default: the topography file in --jobs-root).")
     parser.add_argument("--train-fraction", type=float, default=0.70)
     parser.add_argument("--val-fraction", type=float, default=0.15)
     parser.add_argument("--train-samples-per-epoch", type=int, default=512)
@@ -3270,7 +3267,7 @@ def main() -> None:
         help="Allow partial checkpoint initialization when adding new V20 context parameters.",
     )
     parser.add_argument("--resume", default=None, help="Path to a checkpoint to resume from")
-    parser.add_argument("--out-dir", default="/data/cd25/processed/unet3d_runs")
+    parser.add_argument("--out-dir", default="runs/unet3d")
     args = parser.parse_args()
 
     random.seed(args.seed)
@@ -3295,6 +3292,8 @@ def main() -> None:
     else:
         if not args.jobs_root:
             raise RuntimeError("--jobs-root is required when --cache-root is not set")
+        if args.topography_path is None:
+            args.topography_path = os.path.join(args.jobs_root, "cam07_175vm_topo_surf_N02.000.nc")
         jobs = discover_jobs(args.jobs_root)
         if not jobs:
             raise RuntimeError("No job folders found")

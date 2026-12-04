@@ -16,4 +16,4 @@ python scripts/verify_package.py
 
 To evaluate Surrogate I against PALM (Table S2), supply the Camden meteorological cache and a trained Surrogate I checkpoint, then run `bash scripts/reproduce_stage1_evaluation.sh`. The [coupled evaluation launcher](scripts/evaluate_twostage_v12_stage2.sh) uses a trained coupled CO₂ checkpoint and the corresponding transport cache.
 
-For a new coupled CO₂ training run on the chronological Camden dataset, set `CAMDEN_DATA_ROOT` and run `bash scripts/train_twostage_v12_stage2.sh`. To initialise from a prior transport run, set `INIT_CHECKPOINT` explicitly. The bundled `checkpoints/v40_initialization.pt` was the transport initialisation for the original coupled run. Trained Surrogate I, coupled Camden and fine-tuned Richmond weights are external inputs.
+For a new coupled CO₂ training run on the chronological Camden dataset, set `CAMDEN_DATA_ROOT` and run `bash scripts/train_twostage_v12_stage2.sh`. Set `INIT_CHECKPOINT=checkpoints/v40_initialization.pt` to initialise the coupled model with the Camden transport weights. Trained Surrogate I, coupled Camden and fine-tuned Richmond weights are external inputs.

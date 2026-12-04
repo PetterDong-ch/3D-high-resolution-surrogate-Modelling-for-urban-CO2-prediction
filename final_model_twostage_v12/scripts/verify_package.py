@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -22,7 +23,7 @@ def main() -> int:
     root = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description="Verify the two-stage V12 reproducibility package.")
     parser.add_argument("--data-root", type=Path, help="Optional external-data root.")
-    parser.add_argument("--stage2", action="store_true", help="Also check Stage 2 external data.")
+    parser.add_argument("--stage2", action="store_true", help="Check the coupled caches under CAMDEN_DATA_ROOT or <data-root>/camden.")
     parser.add_argument("--check-initialization", action="store_true", help="Check the V40 initialization weights.")
     args = parser.parse_args()
     manifest = json.loads((root / "reproducibility_manifest.json").read_text(encoding="utf-8"))
@@ -41,19 +42,19 @@ def main() -> int:
         else:
             print(f"OK file {relative}")
     if args.data_root:
-        data_entries = list(manifest["external_data_entries"])
-        if args.stage2:
-            data_entries.extend(manifest["stage2_external_data_entries"])
-        for relative in data_entries:
-            if not (args.data_root / relative).exists():
-                failures.append(f"missing external data: {relative}")
-            else:
-                print(f"OK data {relative}")
+        paths = [args.data_root / relative for relative in manifest["external_data_entries"]]
     else:
-        print("External data not checked; pass --data-root after obtaining it.")
+        paths = []
+    if args.stage2:
+        external = args.data_root or Path(os.getenv("TWOSTAGE_V12_DATA_ROOT", root / "external_data"))
+        camden = Path(os.getenv("CAMDEN_DATA_ROOT", external / "camden"))
+        paths.extend(camden / relative for relative in manifest["stage2_external_data_entries"])
+    for path in paths:
+        if not path.exists():
+            failures.append(f"missing external data: {path}")
+        else:
+            print(f"OK data {path}")
     print(f"Python runtime: {sys.version.split()[0]} (reference {manifest['python']})")
-    print(f"Stage 1 checkpoint: {manifest['stage1_checkpoint_status']}")
-    print(f"Stage 2: {manifest['stage2_status']}")
     if failures:
         print("Verification failed:")
         for failure in failures:

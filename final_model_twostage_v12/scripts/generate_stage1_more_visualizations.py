@@ -18,6 +18,7 @@ SRC_ROOT = PROJECT_ROOT / "src"
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
+from two_stage_surrogate.data.patching import camden_cell_height  # noqa: E402
 from two_stage_surrogate.data.stage1_cache import Stage1CacheDataset, denormalize_target  # noqa: E402
 from twostage_v12.stage1_inference import load_stage1_checkpoint  # noqa: E402
 from evaluate_stage1_outputs import _predict_physical as evaluate_physical  # noqa: E402
@@ -147,7 +148,7 @@ def _scan_case(
                 "z0": int(meta.get("z0", 0)),
                 "local_z": int(local_z),
                 "global_z": int(meta.get("z0", 0)) + int(local_z),
-                "height_m": 10.0 * (int(meta.get("z0", 0)) + int(local_z)),
+                "height_m": camden_cell_height(meta, local_z),
                 "y0": int(meta.get("y0", -1)),
                 "x0": int(meta.get("x0", -1)),
                 "valid_fraction_3d": float(meta.get("valid_fraction", float("nan"))),

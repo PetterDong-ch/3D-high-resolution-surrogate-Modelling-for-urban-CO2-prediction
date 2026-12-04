@@ -3,17 +3,13 @@
   "release": "1.2.0-v12",
   "python": "3.12.3",
   "seed": 42,
-  "source": "OneDrive_1_30-09-2026 (V12 code, configuration and logs)",
   "stage1_variant": "hybrid_global_local_unet_fno",
-  "stage1_checkpoint_status": "Training completed on an external machine; V12 weights are not bundled in this source snapshot.",
-  "stage2_status": "The coupled Camden reference evaluation used the validation split.",
   "checkpoints": {},
   "initialization_checkpoints": {
     "checkpoints/v40_initialization.pt": "38d5e9fc62b37b3f0ecf49df68e792032d5d3796bbd1408b5e93f5ce5bf1b865"
   },
   "training": {
     "source": "train_stage1_v12_fullprev_global.log",
-    "values": "Rounded values transcribed from the supplied log.",
     "epochs_completed": 35,
     "best_epoch": 15,
     "best_val_loss": 1.751752,
@@ -89,21 +85,16 @@
       }
     }
   },
-  "expected_stage2_evaluation": {
-    "prediction_configuration": "Two-stage-resolved CO2",
-    "direct_R": 0.964,
-    "direct_R2": 0.9291,
-    "direct_MAE_ppm": 1.7516,
-    "direct_RMSE_ppm": 3.1315,
-    "source": "Author-provided CO2 results table from training and evaluation completed on another machine.",
-    "split": "val"
-  },
   "external_data_entries": [
     "camden/JOBS",
     "camden/JOBS/cam07_175vm_topo_surf_N02.000.nc"
   ],
   "stage2_external_data_entries": [
-    "v40_coordinate_sidecar/metadata_manifest.json"
+    "v17/stage2_cache/cache_manifest.json",
+    "v17/prev_co2_sidecar/manifest.json",
+    "v17/prev_co2_sidecar/normalization.json",
+    "v17/context_sidecar/manifest.json",
+    "v17/context_sidecar/normalization.json"
   ],
   "reference_files": {
     "artifacts/build_stage1_cache_v12_fullprev_global.log": "9818c5ac1f724460412801c356de87adb72605277d1f703c1fec19792db73df6",
@@ -113,8 +104,6 @@
     "artifacts/stage1_eval_metrics.json": "6b3f36273f61bac4d080f31cd99f6c985ec797677dca2ee172ef04f7f99a1ab0",
     "artifacts/stage1_history.csv": "0a8f93e47445eae0ffe0a58635b26806a584b96e08327475ade7da9aa4babee9",
     "artifacts/stage1_training_summary.json": "f294a68657f209bf8149899e516e87b55a7dff052f9f46dda0a15c6305feb0e0",
-    "artifacts/train_stage1_v12_fullprev_global.log": "b5ad193da57c6f65e2315a3cf85c66e2f3560eec32d8f45282760a6d4a0706b9",
-    "artifacts/eval_metrics.json": "5b735aafe1829b6421b545a1f2ef071ee34164c6521a01fe644940094715db74",
-    "artifacts/eval_metrics.csv": "f6c95bf1045ff68efb47d4de41c7b412f6722cf33447a607b7df5f4df3870a45"
+    "artifacts/train_stage1_v12_fullprev_global.log": "b5ad193da57c6f65e2315a3cf85c66e2f3560eec32d8f45282760a6d4a0706b9"
   }
 }

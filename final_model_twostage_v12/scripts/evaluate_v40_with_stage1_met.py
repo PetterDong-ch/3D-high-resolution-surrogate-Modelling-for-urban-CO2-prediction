@@ -20,6 +20,7 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 sys.path.insert(0, str(V40_ROOT))
 
 from models.unet3d import V38EventTextureContextV7UNet3D  # noqa: E402
+from two_stage_surrogate.data.patching import camden_cell_height  # noqa: E402
 from twostage_v12.stage2_datasets import (  # noqa: E402
     Stage2V40GlobalContextDataset,
     Stage2V40LocalDataset,
@@ -281,6 +282,7 @@ def load_visual_arrays(dataset: Stage2V40LocalDataset, index: int) -> dict[str, 
     meta = json.loads(str(metadata_raw))
     topo = np.asarray(sample["surface_2d"][0], dtype=np.float32)
     z0 = int(np.asarray(sample["z0"]).item())
+    meta["z0"] = z0
     return {"sample": sample, "prev": prev_co2, "meta": meta, "topo": topo, "z0": z0}
 
 
@@ -380,7 +382,7 @@ def save_visualizations(
             direct_stats = finite_metrics(pred_co2[local_z], truth_co2[local_z], mask_np[local_z])
             delta_stats = finite_metrics(pred_delta_np[local_z], true_delta_np[local_z], mask_np[local_z])
             global_z = z0 + local_z
-            height_m = global_z * 10
+            height_m = camden_cell_height(meta, local_z)
             job = str(meta.get("job", "job"))
             month = meta.get("month", "")
             time_index = meta.get("time_index", "na")
@@ -523,12 +525,12 @@ def main() -> None:
     parser.add_argument("--global-sidecar-root", type=Path, help="Optional full-domain Stage1-met context sidecar.")
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path, required=True)
-    parser.add_argument("--split", choices=["train", "val"], default="val")
+    parser.add_argument("--split", choices=["train", "val", "test"], default="val")
     parser.add_argument("--batch-size", type=int, default=1)
     parser.add_argument("--num-workers", type=int, default=2)
     parser.add_argument("--max-samples", type=int, default=0)
     parser.add_argument("--visual-samples", type=int, default=10)
-    parser.add_argument("--visual-local-z", default="0,4,8")
+    parser.add_argument("--visual-local-z", default="1,4,8,10")
     parser.add_argument("--visual-only", action="store_true", help="Only regenerate visualization PNGs and visualization_metrics.csv.")
     parser.add_argument("--seed", type=int, default=123)
     parser.add_argument("--layer-min", type=int, default=1)

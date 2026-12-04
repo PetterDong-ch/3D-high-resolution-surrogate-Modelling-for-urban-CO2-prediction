@@ -20,7 +20,7 @@ With the PALM jobs, topography and the normalisation files for the released chec
 bash scripts/reproduce_camden_report_evaluation.sh
 ```
 
-The evaluator uses the Camden test locations and target times listed in [the reference run](artifacts/metrics.json).
+The evaluator reports Surrogate II and persistence for the Camden test locations and target times listed in [the reference run](artifacts/metrics.json).
 
 ## Training on the chronological Camden split
 

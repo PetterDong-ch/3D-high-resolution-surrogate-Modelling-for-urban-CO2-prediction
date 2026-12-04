@@ -308,6 +308,7 @@ def main() -> None:
                     "job": record["job"],
                     "month": int(record["month"]),
                     "time_index": int(record["output_time_index"]),
+                    "heights_m": stage1_sample.metadata["heights_m"],
                     "z0": int(record["z0"]),
                     "y0": int(record["y0"]),
                     "x0": int(record["x0"]),

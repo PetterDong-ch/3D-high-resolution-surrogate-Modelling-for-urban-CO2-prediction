@@ -95,6 +95,6 @@ DATA_CONFIG = {
     "patch_shape": [16, 256, 256],
     "supervised_global_z": [1, 10],
     "stage1_outputs_used_by_stage2": ["u", "v", "w", "theta"],
-    "stage2_pressure_channel": "zero placeholder p, because Stage1 does not predict p",
+    "stage2_pressure_channel": "constant zero",
     "full_domain_context_shape": [9, 16, 80, 80],
 }

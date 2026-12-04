@@ -670,11 +670,16 @@ def load_v22_prev_normalization(prev_sidecar_root: str) -> dict[str, float | str
 
 
 # Load co2 patch from disk or cache.
-def load_co2_patch(dsav, time_index: int, z0: int, z1: int, y0: int, y1: int, x0: int, x1: int) -> np.ndarray:
+def load_co2_patch(
+    dsav, time_index: int, z0: int, z1: int, y0: int, y1: int, x0: int, x1: int, *,
+    preserve_missing: bool = False,
+) -> np.ndarray:
     target = dsav[TARGET_VAR].isel(time=int(time_index))
     z_name = "zu_3d" if "zu_3d" in target.dims else target.dims[0]
     patch = target.isel({z_name: slice(z0, z1), "y": slice(y0, y1), "x": slice(x0, x1)})
-    arr = np.nan_to_num(to_numpy(patch), nan=0.0).astype(np.float32, copy=False)
+    arr = to_numpy(patch)
+    if not preserve_missing:
+        arr = np.nan_to_num(arr, nan=0.0)
     return align_3d_to_shape(arr, (z1 - z0, y1 - y0, x1 - x0))
 
 
@@ -1619,6 +1624,7 @@ def main() -> None:
         samples = samples[: args.max_samples]
 
     stats = new_stats()
+    persistence_stats = new_stats()
     sample_records: list[dict[str, object]] = []
     visual_records: list[dict[str, object]] = []
     delta_visual_records: list[dict[str, object]] = []
@@ -1634,7 +1640,8 @@ def main() -> None:
         z1 = z0 + args.patch_d
         y1 = y0 + args.patch_h
         x1 = x0 + args.patch_w
-        patch_heights = np.arange(z0, z1, dtype=np.float32)
+        patch_heights = np.full(args.patch_d, np.nan, dtype=np.float32)
+        previous_valid = None
         pred_delta = None
         truth_delta = None
         prev_co2_for_visual = None
@@ -1654,9 +1661,9 @@ def main() -> None:
                     target_z_coords = target.coords[z_name].isel({z_name: slice(z0, z1)}) if z_name in target.coords else None
                     if target_z_coords is not None:
                         target_heights = np.asarray(target_z_coords.values, dtype=np.float32)
+                        patch_heights = target_heights
                     else:
                         target_heights = np.arange(z0, z1, dtype=np.float32)
-                    patch_heights = target_heights
                     target_seconds = float(target["time"].values) if "time" in target.coords else float(t_idx) * 1800.0
                     corrected_emission_full = corrected_emission_2d(dsch, target_seconds)
                     corrected_bg = corrected_bg_profile(dsdyn, target_seconds, target_heights)
@@ -1680,7 +1687,9 @@ def main() -> None:
                     physics_delta = None
                     if is_autoregressive:
                         assert v22_prev_norm is not None
-                        prev_co2 = load_co2_patch(dsav, t_idx - 1, z0, z1, y0, y1, x0, x1)
+                        previous_field = load_co2_patch(dsav, t_idx - 1, z0, z1, y0, y1, x0, x1, preserve_missing=True)
+                        previous_valid = np.isfinite(previous_field)
+                        prev_co2 = np.nan_to_num(previous_field, nan=0.0)
                         x_full = append_v22_prev_channel(x_full, prev_co2, v22_prev_norm)
                         if bool(checkpoint.get("v28_advection_features", False)):
                             x_full, physics_delta = append_v28_advection_features(
@@ -1849,6 +1858,9 @@ def main() -> None:
         metric_mask = restrict_mask_to_layer_range(metric_base, z0, eval_layer_min, eval_layer_max)
         if args.mask_truth_below is not None:
             metric_mask = metric_mask * (truth >= float(args.mask_truth_below)).astype(np.float32)
+        if previous_valid is not None:
+            metric_mask = (metric_mask > 0) & previous_valid & np.isfinite(pred)
+            update_stats(persistence_stats, prev_co2, truth, metric_mask)
         sample_stats = new_stats()
         update_stats(stats, pred, truth, metric_mask)
         update_stats(sample_stats, pred, truth, metric_mask)
@@ -2102,27 +2114,7 @@ def main() -> None:
         "eval_require_full_layer_range": bool(args.eval_require_full_layer_range),
         "v13_global_size": v13_global_size if is_v13 else None,
         "v13_global_sample_size": v13_global_sample_size if is_v13 else None,
-        "benchmark": (
-            "V35 multitask active/sign delta test split, 256x256 crops, direct inference"
-            if architecture.startswith("v35_")
-            else
-            "V28 physics-advection correction to previous-CO2 delta, 256x256 crops, direct inference"
-            if is_v28_advection_correction
-            else "V22 autoregressive previous-CO2 delta test split, 256x256 crops, direct inference"
-            if is_autoregressive
-            else
-            "V15 z-focused corrected-time test split, 256x256 crops, direct inference"
-            if architecture.startswith("v15_")
-            else "V14 z-focused corrected-time test split, 256x256 crops, direct inference with full-domain low-res context"
-            if is_zfocused
-            else "V13 corrected-time test split, 256x256 crops, direct inference with full-domain low-res context"
-            if is_v13
-            else (
-                "V12 test time split, 256x256 crops, direct 256x256 inference"
-                if args.inference_mode == "direct"
-                else "V12 test time split, 256x256 crops, prediction stitched from 64x64 tiles"
-            )
-        ),
+        "benchmark": f"{architecture or model_variant}, {args.patch_h}x{args.patch_w} patches, {args.inference_mode} inference",
         "test_samples": len(samples),
         "patch_size": list(patch_size),
         "tile_size": list(tile_size),
@@ -2135,6 +2127,11 @@ def main() -> None:
         "visualizations": visual_records,
         "delta_visualizations": delta_visual_records,
     }
+    if persistence_stats["n"]:
+        metrics["persistence"] = finalize_stats(persistence_stats)
+        metrics["mse_skill"] = (
+            1.0 - stats["sq_err"] / persistence_stats["sq_err"] if persistence_stats["sq_err"] > 0 else None
+        )
     with open(out_dir / "metrics.json", "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2)
     with open(out_dir / "metrics.csv", "w", newline="", encoding="utf-8") as f:
@@ -2145,6 +2142,10 @@ def main() -> None:
         writer.writerow(["test_samples", len(samples)])
         for key, value in metrics["overall"].items():
             writer.writerow([key, value])
+        if "persistence" in metrics:
+            for key, value in metrics["persistence"].items():
+                writer.writerow([f"persistence_{key}", value])
+            writer.writerow(["mse_skill", metrics["mse_skill"]])
     with open(out_dir / "sample_metrics.csv", "w", newline="", encoding="utf-8") as f:
         fieldnames = ["sample", "job", "month", "time_index", "z0", "y0", "x0", "valid_count", "R", "R2", "MAE", "RMSE"]
         writer = csv.DictWriter(f, fieldnames=fieldnames)

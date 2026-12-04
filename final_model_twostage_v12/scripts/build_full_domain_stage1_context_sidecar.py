@@ -525,7 +525,7 @@ def write_split(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build full-domain Stage1-met context sidecar aligned with the Stage2 cache.")
     parser.add_argument("--cache-root", type=Path, default=PROJECT_ROOT / "generated" / "stage2_cache")
-    parser.add_argument("--stage1-manifest", type=Path, default=PROJECT_ROOT / "generated" / "stage1_manifest" / "stage1_manifest.json")
+    parser.add_argument("--stage1-manifest", type=Path, default=PROJECT_ROOT / "generated" / "stage2_manifest" / "stage1_manifest.json")
     parser.add_argument("--stage1-checkpoint", type=Path, default=PROJECT_ROOT / "generated" / "stage1_run" / "best_model.pt")
     parser.add_argument("--jobs-root", type=Path, default=PROJECT_ROOT / "external_data" / "camden" / "JOBS")
     parser.add_argument("--out-root", type=Path, default=PROJECT_ROOT / "generated" / "full_domain_context_sidecar")
