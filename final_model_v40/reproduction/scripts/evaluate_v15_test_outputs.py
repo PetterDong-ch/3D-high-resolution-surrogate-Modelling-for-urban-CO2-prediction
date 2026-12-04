@@ -1174,8 +1174,7 @@ def save_delta_visual(
     fig.text(
         0.5,
         0.01,
-        f"Delta panels share symmetric range {vmin:.2f} to {vmax:.2f} ppm; masked cells are hidden. "
-        "If predicted delta is near zero everywhere, the final CO2 is mostly persistence.",
+        f"CO₂ increments share a colour scale from {vmin:.2f} to {vmax:.2f} ppm.",
         ha="center",
         fontsize=8.5,
         color="#475569",
@@ -1302,7 +1301,7 @@ def save_v28_diagnostic_visual(
 
 # Entry point for the command-line workflow.
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate V15 z-focused corrected-residual test split with 256x256 figures")
+    parser = argparse.ArgumentParser(description="Evaluate Camden CO₂ transport predictions against PALM")
     parser.add_argument("--jobs-root", required=True)
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--out-dir", required=True)

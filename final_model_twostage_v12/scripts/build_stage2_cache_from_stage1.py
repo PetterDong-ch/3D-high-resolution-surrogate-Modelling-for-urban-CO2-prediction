@@ -21,6 +21,7 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 sys.path.insert(0, str(V1_ROOT / "src"))
 
 from stage2_cache import BASE_CHANNELS, ChannelStats, assemble_stage2_input  # noqa: E402
+from two_stage_surrogate.data.sample_manifest import camden_co2_file  # noqa: E402
 from two_stage_surrogate.data.alignment import linear_time_match, values_to_seconds  # noqa: E402
 from two_stage_surrogate.data.stage1_cache import denormalize_target, load_cache_manifest  # noqa: E402
 from two_stage_surrogate.data.stage1_direct_reader import (  # noqa: E402
@@ -95,13 +96,6 @@ def _stage1_predict(**kwargs: Any) -> np.ndarray:
     return predict_stage1_met(**kwargs)
 
 
-# Internal helper for locate av3d.
-def _locate_av3d(job_files: dict[str, Any]) -> str | None:
-    job_dir = Path(job_files["job_dir"])
-    candidates = sorted((job_dir / "OUTPUT").glob("*_av_3d_N02*.nc")) + sorted((job_dir / "OUTPUT").glob("*_av_3d*.nc"))
-    return str(candidates[0]) if candidates else None
-
-
 # Internal helper for crop emission.
 def _crop_emission(job_files: dict[str, Any], record: dict[str, Any], patch_h: int, patch_w: int) -> np.ndarray:
     y0 = int(record["y0"])
@@ -139,13 +133,10 @@ def _read_target_and_bg(
     x0 = int(record["x0"])
     dz = int(record["dz"])
     t_idx = int(record["output_time_index"])
-    target_path = _locate_av3d(job_files) if target_source == "av3d" else None
-    if target_path is None:
-        target_path = job_files["out3d"]
+    target_path = camden_co2_file(Path(job_files["job_dir"]), target_source)
 
     with Dataset(target_path, "r") as ds:
-        t_idx_use = min(t_idx, len(ds.dimensions["time"]) - 1)
-        target = _array(ds.variables["kc_CO2"][t_idx_use, z0 : z0 + dz, y0 : y0 + patch_h, x0 : x0 + patch_w])
+        target = _array(ds.variables["kc_CO2"][t_idx, z0 : z0 + dz, y0 : y0 + patch_h, x0 : x0 + patch_w])
         zu = _array(ds.variables["zu_3d"][:])
         target_zu = zu[z0 : z0 + dz]
         nz = len(ds.dimensions["zu_3d"])

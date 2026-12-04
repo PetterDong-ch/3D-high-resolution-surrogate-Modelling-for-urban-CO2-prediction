@@ -15,6 +15,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 import sys
 
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
+from two_stage_surrogate.data.sample_manifest import camden_co2_file  # noqa: E402
 from stage2_v40_cache import Stage2ShardReader, finite_difference_3d_np  # noqa: E402
 
 
@@ -62,21 +63,6 @@ def safe_out_root(path: Path, overwrite: bool) -> None:
     path.mkdir(parents=True, exist_ok=True)
 
 
-# Locate the CO2 NetCDF file for one job.
-def locate_co2_file(jobs_root: Path, job: str, target_source: str) -> Path:
-    output = jobs_root / job / "OUTPUT"
-    patterns = (
-        ("*_av_3d_N02*.nc", "*_av_3d*.nc", "*_3d_N02*.nc", "*_3d*.nc")
-        if target_source == "av3d"
-        else ("*_3d_N02*.nc", "*_3d*.nc", "*_av_3d_N02*.nc", "*_av_3d*.nc")
-    )
-    for pattern in patterns:
-        matches = sorted(output.glob(pattern))
-        if matches:
-            return matches[0]
-    raise FileNotFoundError(f"No CO2 file found for {job} in {output}")
-
-
 # Convert input data to a float NumPy array.
 def as_float_array(value: Any) -> np.ndarray:
     arr = np.asanyarray(value)
@@ -90,7 +76,7 @@ def read_prev_co2(ds: Dataset, t_idx: int, z0: int, y0: int, x0: int, depth: int
     if t_idx <= 0:
         return np.zeros((depth, height, width), dtype=np.float32)
     var = ds.variables["kc_CO2"]
-    prev_t = min(t_idx - 1, var.shape[0] - 1)
+    prev_t = t_idx - 1
     arr = as_float_array(var[prev_t, z0 : z0 + depth, y0 : y0 + height, x0 : x0 + width])
     if arr.shape != (depth, height, width):
         out = np.zeros((depth, height, width), dtype=np.float32)
@@ -168,7 +154,7 @@ def write_split(
         key = (job, target_source)
         ds = datasets.get(key)
         if ds is None:
-            ds = Dataset(locate_co2_file(jobs_root, job, target_source), "r")
+            ds = Dataset(camden_co2_file(jobs_root / job, target_source), "r")
             datasets[key] = ds
         has_prev = 1 if t_idx > 0 else 0
         prev = read_prev_co2(ds, t_idx, z0, y0, x0, depth, height, width) if has_prev else np.zeros((depth, height, width), dtype=np.float32)

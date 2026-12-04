@@ -111,12 +111,7 @@ def _dilate8(mask: np.ndarray) -> np.ndarray:
 
 
 def _distance_to_solid_cells(solid_2d: np.ndarray, max_radius: int) -> np.ndarray:
-    """Approximate grid-cell distance to the nearest solid/topography cell.
-
-    This is an 8-neighbour distance transform implemented only with numpy
-    boolean operations. It is intentionally approximate but stable across the
-    mixed Python environments used on the project machines.
-    """
+    """Estimate the distance to the nearest solid cell using an 8-neighbour grid."""
 
     solid = np.asarray(solid_2d, dtype=bool)
     dist = np.full(solid.shape, float(max_radius), dtype=np.float32)

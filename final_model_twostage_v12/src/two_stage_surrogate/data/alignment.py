@@ -26,12 +26,7 @@ class LinearTimeMatch:
 
 # Convert time values to seconds.
 def values_to_seconds(values: Iterable[float], units: str | None) -> np.ndarray:
-    """Convert a simple NetCDF time coordinate to seconds.
-
-    The PALM files inspected so far use either seconds or hour. This helper is
-    deliberately conservative: unknown units are treated as seconds and should
-    be flagged in the manifest audit rather than silently reinterpreted.
-    """
+    """Scale hours and minutes to seconds, retaining the values for other units."""
 
     arr = np.asarray(list(values), dtype=np.float64)
     unit_text = (units or "").lower()

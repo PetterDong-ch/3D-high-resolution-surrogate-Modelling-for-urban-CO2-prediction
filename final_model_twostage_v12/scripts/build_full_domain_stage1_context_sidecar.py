@@ -18,6 +18,7 @@ from netCDF4 import Dataset
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
+from two_stage_surrogate.data.sample_manifest import camden_co2_file  # noqa: E402
 from twostage_v12.stage2_readers import Stage2ShardReader  # noqa: E402
 from twostage_v12.stage2_constants import V40_STAGE1_GLOBAL_CONTEXT_CHANNELS  # noqa: E402
 from two_stage_surrogate.data.alignment import linear_time_match, values_to_seconds  # noqa: E402
@@ -114,28 +115,13 @@ def normalize_input(arr: np.ndarray, mean: Any, std: Any) -> np.ndarray:
     return ((arr.astype(np.float32, copy=False) - mean_arr) / std_arr).astype(np.float32, copy=False)
 
 
-# Locate the CO2 NetCDF file for one job.
-def locate_co2_file(jobs_root: Path, job: str, target_source: str) -> Path:
-    output = jobs_root / job / "OUTPUT"
-    patterns = (
-        ("*_av_3d_N02*.nc", "*_av_3d*.nc", "*_3d_N02*.nc", "*_3d*.nc")
-        if target_source == "av3d"
-        else ("*_3d_N02*.nc", "*_3d*.nc", "*_av_3d_N02*.nc", "*_av_3d*.nc")
-    )
-    for pattern in patterns:
-        matches = sorted(output.glob(pattern))
-        if matches:
-            return matches[0]
-    raise FileNotFoundError(f"No CO2 file found for {job} in {output}")
-
-
 # Read prev co2 full from disk.
 def read_prev_co2_full(jobs_root: Path, job: str, target_source: str, t_idx: int, z0: int, depth: int, height: int, width: int) -> np.ndarray:
     if t_idx <= 0:
         return np.zeros((depth, height, width), dtype=np.float32)
-    with Dataset(locate_co2_file(jobs_root, job, target_source), "r") as ds:
+    with Dataset(camden_co2_file(jobs_root / job, target_source), "r") as ds:
         var = ds.variables["kc_CO2"]
-        prev_t = min(t_idx - 1, var.shape[0] - 1)
+        prev_t = t_idx - 1
         arr = _array(var[prev_t, z0 : z0 + depth, 0:height, 0:width])
     out = np.zeros((depth, height, width), dtype=np.float32)
     dz = min(depth, arr.shape[-3])

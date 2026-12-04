@@ -68,11 +68,7 @@ def _make_global_grid(metadata_json: str, *, dz: int, dy: int, dx: int) -> torch
 
 # Loads samples for the Stage1Cache data pipeline.
 class Stage1CacheDataset(Dataset):
-    """Reads sharded Stage 1 arrays and applies train-set normalization.
-
-    The cache stores physical arrays. Normalization is intentionally applied at
-    read time so the same cache can be reused for ablations.
-    """
+    """Read physical arrays from Stage 1 shards and apply training-set normalization."""
 
     # Load split files and prepare dataset state.
     def __init__(

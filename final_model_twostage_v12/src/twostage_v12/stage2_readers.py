@@ -121,9 +121,13 @@ class PrevCo2SidecarReader:
         return self._loaded
 
     # Return one sample by global index.
-    def sample(self, index: int) -> tuple[np.ndarray, int]:
+    def sample(self, index: int, *, expected_key: str | None = None) -> tuple[np.ndarray, int]:
         shard_idx, local_idx = self.local_index(index)
         data = self.load_shard(shard_idx)
+        if expected_key is not None and "sample_key" in data:
+            actual_key = data["sample_key"][local_idx]
+            if actual_key != expected_key:
+                raise ValueError(f"Previous CO₂ sample {actual_key!r} does not match {expected_key!r}")
         return np.asarray(data["prev_co2"][local_idx], dtype=np.float32), int(data["has_prev"][local_idx])
 
     # Return whether a previous-timestep CO2 profile exists for one sample.

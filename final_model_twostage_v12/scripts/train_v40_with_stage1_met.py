@@ -212,9 +212,10 @@ def main() -> None:
 
     seed_all(args.seed)
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    device = torch.device("cuda" if args.device == "auto" and torch.cuda.is_available() else args.device)
-    if args.device == "auto" and not torch.cuda.is_available():
-        device = torch.device("cpu")
+    if args.device == "auto":
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    else:
+        device = torch.device(args.device)
 
     train_ds = Stage2V40GlobalContextDataset(
         args.cache_root,

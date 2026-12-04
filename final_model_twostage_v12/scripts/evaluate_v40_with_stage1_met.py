@@ -410,7 +410,7 @@ def save_visualizations(
             save_figure(
                 direct_dir / f"{stem}.png",
                 (
-                    f"{job} | month {month} | time {time_index} | height={height_m} m | 256x256 direct | "
+                    f"{job} | month {month} | time {time_index} | height={height_m} m | {mask2.shape[1]}x{mask2.shape[0]} direct | "
                     f"R={direct_stats['R']:.3f}, R2={direct_stats['R2']:.3f}, "
                     f"MAE={direct_stats['MAE']:.3f}, RMSE={direct_stats['RMSE']:.3f}"
                 ),
@@ -449,10 +449,7 @@ def save_visualizations(
                     ("Truth delta", np.ma.masked_where(~mask2, true_delta_np[local_z]), "coolwarm", -d_abs, d_abs),
                     ("|pred delta - truth delta|", np.ma.masked_where(~mask2, np.abs(pred_delta_np[local_z] - true_delta_np[local_z])), "magma", 0.0, delta_err_vmax),
                 ],
-                note=(
-                    f"Delta panels share symmetric range {-d_abs:.2f} to {d_abs:.2f} ppm; masked cells are hidden. "
-                    "If predicted delta is near zero everywhere, the final CO2 is mostly persistence."
-                ),
+                note=f"CO2 increments share a colour scale from {-d_abs:.2f} to {d_abs:.2f} ppm.",
             )
             direct_row = {
                 "dataset_index": ds_index,
@@ -543,9 +540,10 @@ def main() -> None:
     args = parser.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    device = torch.device("cuda" if args.device == "auto" and torch.cuda.is_available() else args.device)
-    if args.device == "auto" and not torch.cuda.is_available():
-        device = torch.device("cpu")
+    if args.device == "auto":
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    else:
+        device = torch.device(args.device)
 
     checkpoint = torch.load(args.checkpoint, map_location=device)
     model = model_from_checkpoint(checkpoint, device)

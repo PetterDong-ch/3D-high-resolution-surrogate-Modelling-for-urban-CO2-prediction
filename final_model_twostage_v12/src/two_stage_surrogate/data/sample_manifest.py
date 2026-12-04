@@ -53,6 +53,17 @@ class Stage1SampleRecord:
     dx: int
 
 
+def camden_co2_file(job_dir: Path, source: str) -> Path:
+    """Locate the requested PALM concentration output for the Camden child domain."""
+    stem = {"av3d": "av_3d", "out3d": "3d"}[source]
+    name = f"{job_dir.name}_{stem}_N02"
+    output = job_dir / "OUTPUT"
+    for path in sorted(output.glob(f"{name}*.nc")):
+        if re.fullmatch(re.escape(name) + r"(?:\.\d+)?\.nc", path.name):
+            return path
+    raise FileNotFoundError(f"Missing {source} concentration output for {job_dir.name} in {output}")
+
+
 # Discover Camden simulation jobs for Stage 1.
 def discover_camden_jobs(jobs_root: str | Path, include_months: list[int] | None = None) -> list[Stage1JobFiles]:
     root = Path(jobs_root)

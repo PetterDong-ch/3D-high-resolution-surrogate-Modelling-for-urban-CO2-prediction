@@ -23,13 +23,7 @@ from .stage2_utils import (
 
 # Loads samples for the Stage2 V40 Local data pipeline.
 class Stage2V40LocalDataset(Dataset):
-    """V40-like autoregressive delta dataset using Stage1-predicted met fields.
-
-    The dataset keeps the V40 keep-prev local channel contract but replaces
-    PALM-resolved u/v/theta/w with Stage1 predictions from the Stage2 cache.
-    It intentionally returns no global context so the model cannot consume
-    PALM meteorology through a hidden side branch.
-    """
+    """Local CO₂ inputs and increments using meteorology from Surrogate I."""
 
     # Load split files and prepare dataset state.
     def __init__(
@@ -48,7 +42,12 @@ class Stage2V40LocalDataset(Dataset):
     ) -> None:
         self.cache = Stage2ShardReader(Path(cache_root), split)
         self.prev = PrevCo2SidecarReader(Path(prev_sidecar_root), split)
+        if split == "test" and self.cache.total != self.prev.total:
+            raise ValueError(f"Test cache has {self.cache.total} samples, previous CO₂ has {self.prev.total}")
         self.total_source = min(self.cache.total, self.prev.total)
+        self.stored_target = self.cache.manifest.get("target_mode", "bg_residual")
+        if self.stored_target not in ("absolute", "bg_residual"):
+            raise ValueError(f"Unknown cached CO₂ target mode: {self.stored_target}")
         self.split = split
         self.channels = tuple(channels)
         self.layer_min = int(layer_min)
@@ -104,6 +103,12 @@ class Stage2V40LocalDataset(Dataset):
     def __len__(self) -> int:
         return len(self.indices)
 
+    def _target_delta(self, sample: dict[str, np.ndarray], previous: np.ndarray) -> torch.Tensor:
+        current = np.asarray(sample["target"], dtype=np.float32)[0]
+        if self.stored_target == "bg_residual":
+            current = current + np.asarray(sample["bg_profile"], dtype=np.float32)[:, None, None]
+        return torch.from_numpy((current - previous)[None])
+
     # Internal helper for focused mask.
     def _focused_mask(self, mask: np.ndarray, z0: int) -> np.ndarray:
         out = np.asarray(mask, dtype=np.float32).copy()
@@ -117,7 +122,7 @@ class Stage2V40LocalDataset(Dataset):
     def __getitem__(self, index: int) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         source_index = self.indices[index]
         sample = self.cache.sample(source_index)
-        prev_co2, has_prev = self.prev.sample(source_index)
+        prev_co2, has_prev = self.prev.sample(source_index, expected_key=sample.get("sample_key"))
         if not has_prev:
             raise RuntimeError("Filtered index unexpectedly has no previous CO2")
 
@@ -133,10 +138,7 @@ class Stage2V40LocalDataset(Dataset):
         x = np.stack([physical_base[name] for name in self.channels], axis=0).astype(np.float32, copy=False)
         x_t = (torch.from_numpy(x) - self.x_mean_tensor) / self.x_std_tensor
 
-        bg = np.asarray(sample["bg_profile"], dtype=np.float32)[:, None, None]
-        current_co2 = np.asarray(sample["target"], dtype=np.float32)[0] + bg
-        target_delta = current_co2 - prev_co2
-        y_t = torch.from_numpy(target_delta[None].astype(np.float32, copy=False))
+        y_t = self._target_delta(sample, prev_co2)
         mask = self._focused_mask(np.asarray(sample["mask"], dtype=np.float32), int(np.asarray(sample["z0"]).item()))
         m_t = torch.from_numpy(mask.astype(np.float32, copy=False))
         return x_t, y_t, m_t
@@ -144,13 +146,7 @@ class Stage2V40LocalDataset(Dataset):
 
 # Loads samples for the Stage2 V40 Global Context data pipeline.
 class Stage2V40GlobalContextDataset(Stage2V40LocalDataset):
-    """V40-style dataset with a Stage1-met low-resolution context branch.
-
-    The local branch is identical to :class:`Stage2V40LocalDataset`. The global
-    branch intentionally avoids PALM-resolved meteorology: it is assembled from
-    the same Stage1-predicted met fields, emissions, background CO2, fluid mask,
-    and previous CO2 available in the Stage2 cache.
-    """
+    """Local CO₂ inputs paired with low-resolution meteorology and transport context."""
 
     # Load split files and prepare dataset state.
     def __init__(
@@ -254,7 +250,7 @@ class Stage2V40GlobalContextDataset(Stage2V40LocalDataset):
     def __getitem__(self, index: int) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         source_index = self.indices[index]
         sample = self.cache.sample(source_index)
-        prev_co2, has_prev = self.prev.sample(source_index)
+        prev_co2, has_prev = self.prev.sample(source_index, expected_key=sample.get("sample_key"))
         if not has_prev:
             raise RuntimeError("Filtered index unexpectedly has no previous CO2")
 
@@ -270,10 +266,7 @@ class Stage2V40GlobalContextDataset(Stage2V40LocalDataset):
         x = np.stack([physical_base[name] for name in self.channels], axis=0).astype(np.float32, copy=False)
         x_t = (torch.from_numpy(x) - self.x_mean_tensor) / self.x_std_tensor
 
-        bg = np.asarray(sample["bg_profile"], dtype=np.float32)[:, None, None]
-        current_co2 = np.asarray(sample["target"], dtype=np.float32)[0] + bg
-        target_delta = current_co2 - prev_co2
-        y_t = torch.from_numpy(target_delta[None].astype(np.float32, copy=False))
+        y_t = self._target_delta(sample, prev_co2)
 
         raw_mask = np.asarray(sample["mask"], dtype=np.float32)
         m_t = torch.from_numpy(

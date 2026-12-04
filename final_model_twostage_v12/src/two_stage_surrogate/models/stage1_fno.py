@@ -342,7 +342,7 @@ class LocalResUNet3D(nn.Module):
 class LocalFNOStage1(nn.Module):
     """Patch-based Stage 1 surrogate for PALM high-resolution microclimate fields.
 
-    Inputs are intentionally separated by information structure:
+    Input groups:
     - geometry_3d: true voxel fields such as fluid/building masks and coordinates.
     - surface_2d: surface descriptors encoded in 2D, then lifted to the target height.
     - profile: vertical forcing profiles encoded by a 1D network.
