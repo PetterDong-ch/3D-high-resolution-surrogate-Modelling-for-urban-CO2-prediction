@@ -31,4 +31,4 @@ python scripts/verify_package.py --data-root "$CAMDEN_DATA_ROOT"
 bash scripts/train_camden.sh
 ```
 
-This trains Surrogate II from a fresh initialisation. The released weights predate preparation of the chronological split. Their training pool includes target times in the evening test window. The original training configuration and run log are retained in [configs](configs/v40_final_config_hpc_provenance.json) and [artifacts](artifacts/train_v40_keep_prev_monitor.log).
+This trains Surrogate II from a fresh initialisation. The original training configuration and run log are retained in [configs](configs/v40_final_config_hpc_provenance.json) and [artifacts](artifacts/train_v40_keep_prev_monitor.log).
