@@ -163,15 +163,15 @@ def _distance_features_for_patch(
     return dist_norm, near_solid
 
 
-# Internal helper for static patch 600 to output.
-def _static_patch_600_to_output(
+# Map output-grid coordinates to the native static-driver grid.
+def _static_patch_on_output_grid(
     static_arr: np.ndarray,
     y0: int,
     x0: int,
     patch_h: int,
     patch_w: int,
-    output_h: int = 800,
-    output_w: int = 800,
+    output_h: int,
+    output_w: int,
 ) -> np.ndarray:
     src_h, src_w = static_arr.shape
     sy0 = int(round(y0 * src_h / output_h))
@@ -436,12 +436,12 @@ def read_stage1_sample(
         surface = [
             topo_2d,
             building_height,
-            _static_patch_600_to_output(static_ds.variables["vegetation_type"], y0, x0, dy, dx),
-            _static_patch_600_to_output(static_ds.variables["pavement_type"], y0, x0, dy, dx),
-            _static_patch_600_to_output(static_ds.variables["water_type"], y0, x0, dy, dx),
-            _static_patch_600_to_output(static_ds.variables["albedo_type"], y0, x0, dy, dx),
-            _static_patch_600_to_output(static_ds.variables["evi_pft"], y0, x0, dy, dx),
-            _static_patch_600_to_output(static_ds.variables["lswi_pft"], y0, x0, dy, dx),
+            _static_patch_on_output_grid(static_ds.variables["vegetation_type"], y0, x0, dy, dx, output_ny, output_nx),
+            _static_patch_on_output_grid(static_ds.variables["pavement_type"], y0, x0, dy, dx, output_ny, output_nx),
+            _static_patch_on_output_grid(static_ds.variables["water_type"], y0, x0, dy, dx, output_ny, output_nx),
+            _static_patch_on_output_grid(static_ds.variables["albedo_type"], y0, x0, dy, dx, output_ny, output_nx),
+            _static_patch_on_output_grid(static_ds.variables["evi_pft"], y0, x0, dy, dx, output_ny, output_nx),
+            _static_patch_on_output_grid(static_ds.variables["lswi_pft"], y0, x0, dy, dx, output_ny, output_nx),
         ]
     surface_2d = np.stack(surface, axis=0).astype(np.float32)
 

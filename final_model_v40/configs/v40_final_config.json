@@ -53,17 +53,25 @@
   ],
   "data": {
     "camden_jobs_root": "external_data/raw/JOBS",
-    "cache_root": "external_data/processed/patch_cache",
-    "context_sidecar_root": "external_data/processed/context_sidecar",
-    "previous_co2_sidecar_root": "external_data/processed/previous_co2_sidecar",
-    "normalization_root": "external_data/processed/context_sidecar",
-    "metadata_root": "external_data/processed/coordinate_sidecar",
-    "texture_sidecar_root": "external_data/processed/texture_sidecar",
-    "patch_shape": [16, 256, 256],
-    "supervised_global_z": [1, 10],
-    "excluded_months": [11, 12],
-    "train_pool_size": 16036,
-    "validation_pool_size": 1988,
+    "cache_root": "external_data/camden/v40/patch_cache",
+    "context_sidecar_root": "external_data/camden/v40/context_sidecar",
+    "previous_co2_sidecar_root": "external_data/camden/v40/prev_sidecar",
+    "normalization_root": "external_data/camden/v40/context_sidecar",
+    "metadata_root": "external_data/camden/v40/metadata",
+    "texture_sidecar_root": "external_data/camden/v40/texture_sidecar",
+    "patch_shape": [
+      16,
+      256,
+      256
+    ],
+    "supervised_global_z": [
+      1,
+      10
+    ],
+    "excluded_months": [
+      11,
+      12
+    ],
     "train_samples_per_epoch": 512,
     "validation_samples": 128
   },
@@ -71,15 +79,15 @@
     "epochs": 70,
     "batch_size": 1,
     "num_workers": 4,
-    "learning_rate": 0.00003,
+    "learning_rate": 3e-05,
     "weight_decay": 0.0001,
     "scheduler": "ReduceLROnPlateau",
     "lr_factor": 0.5,
     "lr_patience": 7,
-    "min_lr": 0.000001,
+    "min_lr": 1e-06,
     "early_stopping_patience": 18,
     "seed": 42,
-    "pretrained_init": "checkpoints/best_model.pt"
+    "pretrained_init": null
   },
   "loss": {
     "base_loss": "masked Huber",
@@ -103,11 +111,10 @@
     "target_gradient_weight_max": 2.5
   },
   "evaluation": {
-    "split": "val",
-    "max_samples": 128,
+    "split": "test",
+    "reference": "artifacts/metrics.json",
     "eval_layer_min": 1,
     "eval_layer_max": 10,
-    "eval_min_layer_overlap": 8,
-    "inference_mode": "prepared_cache"
+    "inference_mode": "direct"
   }
 }

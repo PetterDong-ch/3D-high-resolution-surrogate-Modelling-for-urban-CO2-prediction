@@ -1,12 +1,12 @@
 {
   "package": "final_model_twostage_v12",
-  "release": "1.2.0-v12-thesis",
+  "release": "1.2.0-v12",
   "python": "3.12.3",
   "seed": 42,
   "source": "OneDrive_1_30-09-2026 (V12 code, configuration and logs)",
   "stage1_variant": "hybrid_global_local_unet_fno",
   "stage1_checkpoint_status": "Training completed on an external machine; V12 weights are not bundled in this source snapshot.",
-  "stage2_status": "Training and evaluation completed on an external machine; author-reported CO2 metrics accompany the thesis code.",
+  "stage2_status": "The coupled Camden reference evaluation used the validation split.",
   "checkpoints": {},
   "initialization_checkpoints": {
     "checkpoints/v40_initialization.pt": "38d5e9fc62b37b3f0ecf49df68e792032d5d3796bbd1408b5e93f5ce5bf1b865"
@@ -95,7 +95,8 @@
     "direct_R2": 0.9291,
     "direct_MAE_ppm": 1.7516,
     "direct_RMSE_ppm": 3.1315,
-    "source": "Author-provided CO2 results table from training and evaluation completed on another machine."
+    "source": "Author-provided CO2 results table from training and evaluation completed on another machine.",
+    "split": "val"
   },
   "external_data_entries": [
     "camden/JOBS",

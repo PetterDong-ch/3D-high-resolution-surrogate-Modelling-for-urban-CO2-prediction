@@ -5,10 +5,14 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 PYLIBS_ROOT="${PYLIBS_ROOT:-}"
 
-CACHE_ROOT="${CACHE_ROOT:-${ROOT}/generated/stage2_cache}"
-PREV_SIDECAR_ROOT="${PREV_SIDECAR_ROOT:-${ROOT}/generated/previous_co2_sidecar}"
-GLOBAL_SIDECAR_ROOT="${GLOBAL_SIDECAR_ROOT:-${ROOT}/generated/full_domain_context_sidecar}"
-INIT_CHECKPOINT="${INIT_CHECKPOINT:-${ROOT}/checkpoints/v40_initialization.pt}"
+DATA_ROOT="${CAMDEN_DATA_ROOT:-${ROOT}/external_data/camden}/v17"
+CACHE_ROOT="${CACHE_ROOT:-${DATA_ROOT}/stage2_cache}"
+PREV_SIDECAR_ROOT="${PREV_SIDECAR_ROOT:-${DATA_ROOT}/prev_co2_sidecar}"
+GLOBAL_SIDECAR_ROOT="${GLOBAL_SIDECAR_ROOT:-${DATA_ROOT}/context_sidecar}"
+init_args=()
+if [[ -n "${INIT_CHECKPOINT:-}" ]]; then
+  init_args+=(--init-checkpoint "${INIT_CHECKPOINT}")
+fi
 OUT_DIR="${OUT_DIR:-${ROOT}/generated/stage2_run}"
 LOG_PATH="${LOG_PATH:-${ROOT}/logs/train_twostage_v12_stage2.log}"
 
@@ -19,7 +23,7 @@ PYTHONPATH="${ROOT}/src:${ROOT}/runtime${PYLIBS_ROOT:+:${PYLIBS_ROOT}}" "${PYTHO
   --prev-sidecar-root "${PREV_SIDECAR_ROOT}" \
   --global-sidecar-root "${GLOBAL_SIDECAR_ROOT}" \
   --out-dir "${OUT_DIR}" \
-  --init-checkpoint "${INIT_CHECKPOINT}" \
+  ${init_args[@]+"${init_args[@]}"} \
   --epochs "${EPOCHS:-110}" \
   --batch-size "${BATCH_SIZE:-1}" \
   --num-workers "${NUM_WORKERS:-2}" \

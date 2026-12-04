@@ -16,13 +16,14 @@
     "RMSE_ppm": 4.294318584078076
   },
   "external_data_entries": [
-    "raw/JOBS",
-    "patch_cache_v33_camden_z001_010_no1112/train/manifest.json",
-    "patch_cache_v33_camden_z001_010_no1112/val/manifest.json",
-    "v33_context_sidecar_camden_z001_010_no1112/normalization.json",
-    "v33_previous_co2_sidecar_camden_z001_010_no1112/normalization.json",
-    "coordinate_sidecar_v33_camden_z001_010_no1112/train_metadata.npz",
-    "coordinate_sidecar_v33_camden_z001_010_no1112/val_metadata.npz",
-    "v33_texture_sidecar_camden_z001_010_no1112/train_texture_stats.npz"
-  ]
+    "stage2_manifest.json",
+    "v40/patch_cache/train/manifest.json",
+    "v40/patch_cache/val/manifest.json",
+    "v40/context_sidecar/normalization.json",
+    "v40/prev_sidecar/normalization.json",
+    "v40/metadata/train_metadata.npz",
+    "v40/metadata/val_metadata.npz",
+    "v40/texture_sidecar/train_texture_stats.npz"
+  ],
+  "chronological_manifest_sha256": "b3607671efbf26c7567281797ff367d80865a766c3e33a36a83482842e199a28"
 }

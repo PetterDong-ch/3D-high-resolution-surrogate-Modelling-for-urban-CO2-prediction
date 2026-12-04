@@ -30,7 +30,7 @@ from two_stage_surrogate.data.stage1_direct_reader import (  # noqa: E402
     _month_encoding,
     _norm_coord,
     _resize_nearest_2d,
-    _static_patch_600_to_output,
+    _static_patch_on_output_grid,
     _tod_encoding,
     _topography_3d_patch,
     _topography_surface_patch,
@@ -227,12 +227,12 @@ def read_full_stage1_input(
         surface = [
             topo_2d,
             building_height,
-            _static_patch_600_to_output(static_ds.variables["vegetation_type"], 0, 0, full_h, full_w),
-            _static_patch_600_to_output(static_ds.variables["pavement_type"], 0, 0, full_h, full_w),
-            _static_patch_600_to_output(static_ds.variables["water_type"], 0, 0, full_h, full_w),
-            _static_patch_600_to_output(static_ds.variables["albedo_type"], 0, 0, full_h, full_w),
-            _static_patch_600_to_output(static_ds.variables["evi_pft"], 0, 0, full_h, full_w),
-            _static_patch_600_to_output(static_ds.variables["lswi_pft"], 0, 0, full_h, full_w),
+            _static_patch_on_output_grid(static_ds.variables["vegetation_type"], 0, 0, full_h, full_w, output_ny, output_nx),
+            _static_patch_on_output_grid(static_ds.variables["pavement_type"], 0, 0, full_h, full_w, output_ny, output_nx),
+            _static_patch_on_output_grid(static_ds.variables["water_type"], 0, 0, full_h, full_w, output_ny, output_nx),
+            _static_patch_on_output_grid(static_ds.variables["albedo_type"], 0, 0, full_h, full_w, output_ny, output_nx),
+            _static_patch_on_output_grid(static_ds.variables["evi_pft"], 0, 0, full_h, full_w, output_ny, output_nx),
+            _static_patch_on_output_grid(static_ds.variables["lswi_pft"], 0, 0, full_h, full_w, output_ny, output_nx),
         ]
     month_sin, month_cos = _month_encoding(int(record["month"]))
     tod_sin, tod_cos = _tod_encoding(out_sec)

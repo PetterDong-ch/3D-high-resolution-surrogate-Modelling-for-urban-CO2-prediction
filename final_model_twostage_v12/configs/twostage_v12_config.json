@@ -1,6 +1,6 @@
 {
   "name": "final_model_twostage_v12",
-  "purpose": "Two-stage Camden CO2 surrogate presented in the thesis: V12 hybrid global-local meteorology prediction followed by the contextual CO2 surrogate.",
+  "purpose": "Two-stage Camden CO2 surrogate used for coupled CO2 prediction: V12 hybrid global-local meteorology prediction followed by the contextual CO2 surrogate.",
   "stage1": {
     "class": "HybridGlobalLocalUNetFNOStage1",
     "variant": "hybrid_global_local_unet_fno",

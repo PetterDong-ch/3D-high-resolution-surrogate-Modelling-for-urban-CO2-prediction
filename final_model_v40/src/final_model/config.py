@@ -7,7 +7,8 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 EXTERNAL_DATA_ROOT = Path(os.environ.get("V40_DATA_ROOT", PROJECT_ROOT / "external_data"))
-V33_PROCESSED_ROOT = Path(os.environ.get("V40_PROCESSED_ROOT", EXTERNAL_DATA_ROOT))
+CAMDEN_DATA_ROOT = Path(os.environ.get("CAMDEN_DATA_ROOT", EXTERNAL_DATA_ROOT / "camden"))
+V33_PROCESSED_ROOT = Path(os.environ.get("V40_PROCESSED_ROOT", CAMDEN_DATA_ROOT / "v40"))
 CAMDEN_JOBS_ROOT = Path(os.environ.get("CAMDEN_JOBS_ROOT", EXTERNAL_DATA_ROOT / "raw" / "JOBS"))
 
 
@@ -48,12 +49,12 @@ GLOBAL_CHANNELS = [
 # Stores Final V40 settings and paths.
 @dataclass(frozen=True)
 class FinalV40Paths:
-    cache_root: Path = V33_PROCESSED_ROOT / "patch_cache_v33_camden_z001_010_no1112"
-    context_sidecar_root: Path = V33_PROCESSED_ROOT / "v33_context_sidecar_camden_z001_010_no1112"
-    previous_co2_sidecar_root: Path = V33_PROCESSED_ROOT / "v33_previous_co2_sidecar_camden_z001_010_no1112"
-    normalization_root: Path = V33_PROCESSED_ROOT / "v33_context_sidecar_camden_z001_010_no1112"
-    metadata_root: Path = V33_PROCESSED_ROOT / "coordinate_sidecar_v33_camden_z001_010_no1112"
-    texture_sidecar_root: Path = V33_PROCESSED_ROOT / "v33_texture_sidecar_camden_z001_010_no1112"
+    cache_root: Path = V33_PROCESSED_ROOT / "patch_cache"
+    context_sidecar_root: Path = V33_PROCESSED_ROOT / "context_sidecar"
+    previous_co2_sidecar_root: Path = V33_PROCESSED_ROOT / "prev_sidecar"
+    normalization_root: Path = V33_PROCESSED_ROOT / "context_sidecar"
+    metadata_root: Path = V33_PROCESSED_ROOT / "metadata"
+    texture_sidecar_root: Path = V33_PROCESSED_ROOT / "texture_sidecar"
     checkpoint: Path = PROJECT_ROOT / "checkpoints" / "best_model.pt"
     run_dir: Path = PROJECT_ROOT / "runs" / "v40_keep_prev_monitor"
     eval_dir: Path = PROJECT_ROOT / "evaluations" / "v40_keep_prev_best_model_256_direct_r"
@@ -121,5 +122,5 @@ TRAIN_CONFIG = {
     "min_lr": 1.0e-6,
     "early_stopping_patience": 18,
     "seed": 42,
-    "init_weights": str(PROJECT_ROOT / "checkpoints" / "best_model.pt"),
+    "init_weights": None,
 }

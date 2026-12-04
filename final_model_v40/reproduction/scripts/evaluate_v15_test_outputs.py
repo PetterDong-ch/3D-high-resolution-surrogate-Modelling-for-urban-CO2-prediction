@@ -64,6 +64,28 @@ from scripts.build_v13_sidecar import (
 )
 
 
+def reference_samples(reference, domains, patch_shape, needs_previous):
+    """Resolve archived job, time and crop identifiers in their recorded order."""
+    samples = []
+    seen = set()
+    for row in reference["samples"]:
+        job = row["job"]
+        if job not in domains:
+            raise ValueError(f"Missing PALM job for reference sample: {job}")
+        jf, n_t, nz, ny, nx = domains[job]
+        t, z, y, x = (row[k] for k in ("time_index", "z0", "y0", "x0"))
+        identity = (job, t, z, y, x)
+        if identity in seen or not int(needs_previous) <= t < n_t:
+            raise ValueError(f"Invalid or duplicate reference sample: {identity}")
+        if not all(0 <= start <= size - patch for start, size, patch in zip((z, y, x), (nz, ny, nx), patch_shape)):
+            raise ValueError(f"Reference crop outside the PALM domain: {identity}")
+        seen.add(identity)
+        samples.append(dict(jf=jf, time_index=t, z0=z, y0=y, x0=x, nz=nz, ny=ny, nx=nx))
+    if not samples:
+        raise ValueError("The reference evaluation contains no samples")
+    return samples
+
+
 # Return a safe matplotlib colormap.
 def safe_cmap(name: str, fallback: str):
     try:
@@ -1279,7 +1301,8 @@ def main() -> None:
     parser.add_argument("--jobs-root", required=True)
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--out-dir", required=True)
-    parser.add_argument("--topography-path", default="/data/linfeng/palm/london_camden_2019_new/JOBS/cam07_175vm_topo_surf_N02.000.nc")
+    parser.add_argument("--topography-path", help="PALM topography NetCDF file")
+    parser.add_argument("--case-manifest", type=Path, help="Replay the samples in a reference evaluation JSON file")
     parser.add_argument("--single-job-name", default=None, help="Optional label when --jobs-root points directly at one PALM job")
     parser.add_argument("--single-job-month", type=int, default=None, help="Optional month override for a direct single-job root")
     parser.add_argument("--train-fraction", type=float, default=0.70)
@@ -1536,10 +1559,15 @@ def main() -> None:
     if not job_files:
         raise RuntimeError("No valid job files found")
 
-    with safe_open_dataset(args.topography_path) as dstopo:
+    topography_path = args.topography_path or os.path.join(args.jobs_root, "cam07_175vm_topo_surf_N02.000.nc")
+    with safe_open_dataset(topography_path) as dstopo:
         topo_values = to_numpy(dstopo["topo_all"]) if "topo_all" in dstopo else None
 
     samples: list[dict[str, object]] = []
+    reference = json.loads(args.case_manifest.read_text()) if args.case_manifest else None
+    if reference is not None and reference.get("patch_size") != [args.patch_d, args.patch_h, args.patch_w]:
+        raise ValueError("Reference patch dimensions do not match the evaluation configuration")
+    domains = {}
     for jf in job_files:
         with safe_open_dataset(jf.out3d) as ds3d, safe_open_dataset(jf.av3d) as dsav:
             n_t = min(int(ds3d.sizes.get("time", 0)), int(dsav.sizes.get("time", 0)))
@@ -1551,6 +1579,9 @@ def main() -> None:
             nz = int(target.sizes[z_name])
             ny = int(target.sizes["y"])
             nx = int(target.sizes["x"])
+        if reference is not None:
+            domains[jf.name] = (jf, n_t, nz, ny, nx)
+            continue
         if not times:
             continue
         for _ in range(args.samples_per_job):
@@ -1582,6 +1613,8 @@ def main() -> None:
                     "nx": nx,
                 }
             )
+    if reference is not None:
+        samples = reference_samples(reference, domains, (args.patch_d, args.patch_h, args.patch_w), is_autoregressive)
     if args.max_samples > 0:
         samples = samples[: args.max_samples]
 
@@ -2094,8 +2127,9 @@ def main() -> None:
         "patch_size": list(patch_size),
         "tile_size": list(tile_size),
         "inference_mode": args.inference_mode,
-        "train_fraction": args.train_fraction,
-        "val_fraction": args.val_fraction,
+        "case_manifest": str(args.case_manifest) if args.case_manifest else None,
+        "train_fraction": None if args.case_manifest else args.train_fraction,
+        "val_fraction": None if args.case_manifest else args.val_fraction,
         "overall": finalize_stats(stats),
         "samples": sample_records,
         "visualizations": visual_records,
